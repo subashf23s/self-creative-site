@@ -1,0 +1,72 @@
+version = 0.1
+
+# One file, one convention: every environment has the same sections.
+#   sam build && sam deploy                      -> dev   ([default])
+#   sam build && sam deploy --config-env staging
+#   sam build && sam deploy --config-env prod
+
+# ---------------------------------------------------------------- dev (default)
+[default.global.parameters]
+stack_name = "client-cms-api-dev"
+region = "us-east-1"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+resolve_s3 = true
+s3_prefix = "client-cms-api-dev"
+fail_on_empty_changeset = false
+parameter_overrides = "Stage=dev ProjectName=client-cms-api FunctionMemorySize=256 FunctionTimeout=10 ThrottlingRateLimit=20 ThrottlingBurstLimit=40 CorsAllowedOrigin=* LogRetentionDays=14"
+tags = "project=client-cms-api stage=dev"
+
+[default.sync.parameters]
+watch = true
+
+# ---------------------------------------------------------------------- staging
+[staging.global.parameters]
+stack_name = "client-cms-api-staging"
+region = "us-east-1"
+
+[staging.build.parameters]
+cached = true
+parallel = true
+
+[staging.validate.parameters]
+lint = true
+
+[staging.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "client-cms-api-staging"
+fail_on_empty_changeset = false
+parameter_overrides = "Stage=staging ProjectName=client-cms-api FunctionMemorySize=256 FunctionTimeout=10 ThrottlingRateLimit=50 ThrottlingBurstLimit=100 CorsAllowedOrigin=https://staging.example.com LogRetentionDays=30"
+tags = "project=client-cms-api stage=staging"
+
+# ------------------------------------------------------------------------ prod
+[prod.global.parameters]
+stack_name = "client-cms-api-prod"
+region = "us-east-1"
+
+[prod.build.parameters]
+cached = true
+parallel = true
+
+[prod.validate.parameters]
+lint = true
+
+[prod.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "client-cms-api-prod"
+fail_on_empty_changeset = false
+parameter_overrides = "Stage=prod ProjectName=client-cms-api FunctionMemorySize=512 FunctionTimeout=10 ThrottlingRateLimit=200 ThrottlingBurstLimit=400 CorsAllowedOrigin=https://app.example.com LogRetentionDays=90"
+tags = "project=client-cms-api stage=prod"

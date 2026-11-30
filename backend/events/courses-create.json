@@ -1,0 +1,31 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /courses",
+  "rawPath": "/courses",
+  "rawQueryString": "",
+  "headers": { "authorization": "Bearer <access-token>", "content-type": "application/json" },
+  "requestContext": {
+    "accountId": "123456789012",
+    "apiId": "local",
+    "authorizer": {
+      "jwt": {
+        "claims": {
+          "sub": "11111111-2222-3333-4444-555555555555",
+          "cognito:groups": "[instructor]",
+          "scope": "openid courses:read courses:write users:read users:write",
+          "token_use": "access"
+        },
+        "scopes": ["openid", "courses:read", "courses:write", "users:read", "users:write"]
+      }
+    },
+    "domainName": "local.execute-api.localhost",
+    "http": { "method": "POST", "path": "/courses", "protocol": "HTTP/1.1", "sourceIp": "127.0.0.1", "userAgent": "sam-local" },
+    "requestId": "local-2",
+    "routeKey": "POST /courses",
+    "stage": "$default",
+    "time": "30/Nov/2026:10:00:00 +0000",
+    "timeEpoch": 1795000000000
+  },
+  "body": "{\"title\":\"Intro to Serverless\",\"description\":\"Lambda, HTTP API and DynamoDB\",\"price\":0,\"status\":\"published\"}",
+  "isBase64Encoded": false
+}

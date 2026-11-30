@@ -1,0 +1,19 @@
+{
+  "version": "2",
+  "triggerSource": "TokenGeneration_Authentication",
+  "region": "us-east-1",
+  "userPoolId": "us-east-1_EXAMPLE",
+  "userName": "11111111-2222-3333-4444-555555555555",
+  "callerContext": { "awsSdkVersion": "aws-sdk-js-3", "clientId": "exampleclientid" },
+  "request": {
+    "userAttributes": { "sub": "11111111-2222-3333-4444-555555555555" },
+    "groupConfiguration": {
+      "groupsToOverride": ["instructor"],
+      "iamRolesToOverride": [],
+      "preferredRole": null
+    },
+    "scopes": ["openid", "email"],
+    "clientMetadata": {}
+  },
+  "response": { "claimsAndScopeOverrideDetails": null }
+}
