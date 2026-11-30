@@ -1,0 +1,407 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  {{PROJECT_NAME}} backend: HTTP API + Lambda (Node.js 24, TypeScript, arm64)
+  with a Cognito JWT authorizer and group-based scopes.
+
+# ---------------------------------------------------------------------------
+# Parameters: per-environment values live in samconfig.toml (parameter_overrides)
+# ---------------------------------------------------------------------------
+Parameters:
+  ProjectName:
+    Type: String
+    Default: "{{PROJECT_NAME}}"
+    AllowedPattern: "^[a-z][a-z0-9-]{1,30}$"
+    Description: Lowercase project slug. Also used for the Cognito domain prefix, so it must not contain "aws", "amazon" or "cognito".
+  Stage:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  FunctionMemorySize:
+    Type: Number
+    Default: 256
+    AllowedValues: [128, 256, 512, 1024, 2048]
+  FunctionTimeout:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    MaxValue: 29
+    Description: Seconds. HTTP API integrations time out at 30s, so stay below that.
+  ThrottlingRateLimit:
+    Type: Number
+    Default: 50
+    MinValue: 1
+    Description: Steady-state requests per second, applied to every route.
+  ThrottlingBurstLimit:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: Burst capacity, applied to every route.
+  CorsAllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: Single allowed origin, e.g. https://app.example.com. Use a concrete origin in prod.
+  CallbackUrl:
+    Type: String
+    Default: http://localhost:3000/callback
+  LogoutUrl:
+    Type: String
+    Default: http://localhost:3000
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+    AllowedValues: [7, 14, 30, 60, 90, 180, 365]
+
+Conditions:
+  IsProd: !Equals [!Ref Stage, prod]
+
+# ---------------------------------------------------------------------------
+# Globals: every shared setting lives here, so individual functions stay tiny
+# ---------------------------------------------------------------------------
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: !Ref FunctionMemorySize
+    Timeout: !Ref FunctionTimeout
+    Tracing: Active
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
+      SystemLogLevel: WARN
+    Environment:
+      Variables:
+        NODE_OPTIONS: --enable-source-maps
+        STAGE: !Ref Stage
+        TABLE_NAME: !Ref AppTable
+    Tags:
+      Project: !Ref ProjectName
+      Stage: !Ref Stage
+  HttpApi:
+    CorsConfiguration:
+      AllowOrigins:
+        - !Ref CorsAllowedOrigin
+      AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+      AllowHeaders: [authorization, content-type]
+      MaxAge: 600
+    # Default route settings = throttling for every route in one place.
+    DefaultRouteSettings:
+      ThrottlingRateLimit: !Ref ThrottlingRateLimit
+      ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+      DetailedMetricsEnabled: true
+    AccessLogSettings:
+      DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+      Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","routeKey":"$context.routeKey","status":"$context.status","responseLatency":"$context.responseLatency","integrationError":"$context.integrationErrorMessage","authorizerError":"$context.authorizer.error"}'
+    Tags:
+      Project: !Ref ProjectName
+      Stage: !Ref Stage
+
+Resources:
+  # =========================================================================
+  # API: JWT authorizer is the DEFAULT, so a route is protected unless an event
+  # explicitly opts out with `Auth: { Authorizer: NONE }`.
+  # =========================================================================
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Description: !Sub "${ProjectName}-${Stage} HTTP API"
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !GetAtt UserPool.ProviderURL
+              audience:
+                - !Ref UserPoolClient
+
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  # =========================================================================
+  # Data: single table, two GSIs (see references/function-groups.md)
+  # =========================================================================
+  AppTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+        - { AttributeName: gsi2pk, AttributeType: S }
+        - { AttributeName: gsi2sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: GSI2
+          KeySchema:
+            - { AttributeName: gsi2pk, KeyType: HASH }
+            - { AttributeName: gsi2sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      DeletionProtectionEnabled: !If [IsProd, true, false]
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsProd, true, false]
+      SSESpecification:
+        SSEEnabled: true
+
+  # =========================================================================
+  # Identity: Cognito user pool, groups, and the pre-token-generation trigger
+  # =========================================================================
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${ProjectName}-${Stage}"
+      # Pre token generation trigger V2_0 needs the Essentials (or Plus) tier.
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: !If [IsProd, ACTIVE, INACTIVE]
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AutoVerifiedAttributes: [email]
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: verified_email, Priority: 1 }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      LambdaConfig:
+        PreTokenGenerationConfig:
+          LambdaArn: !GetAtt PreTokenGenerationFunction.Arn
+          LambdaVersion: V2_0
+      UserPoolTags:
+        Project: !Ref ProjectName
+        Stage: !Ref Stage
+
+  PreTokenGenerationInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PreTokenGenerationFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub "${ProjectName}-${Stage}-web"
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      CallbackURLs: [!Ref CallbackUrl]
+      LogoutURLs: [!Ref LogoutUrl]
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub "${ProjectName}-${Stage}-${AWS::AccountId}"
+
+  # Group names must match the keys of GROUP_SCOPES in src/shared/scopes.ts
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: admin
+      Description: Full administrative access
+      Precedence: 1
+  InstructorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: instructor
+      Description: Can create and edit own courses
+      Precedence: 2
+  StudentGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: student
+      Description: Read-only learner access
+      Precedence: 3
+
+  # Maps Cognito groups to OAuth scopes. It must NOT reference UserPool (the pool
+  # already references this function), otherwise CloudFormation sees a cycle.
+  PreTokenGenerationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/functions/pre-token-generation/
+      Handler: index.handler
+      Description: Adds OAuth scopes to access tokens based on Cognito group membership
+      Timeout: 5 # Cognito gives triggers 5 seconds at most
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: true
+        EntryPoints:
+          - index.ts
+
+  # =========================================================================
+  # Function groups: one Lambda per group of related APIs.
+  # `scripts/add_group.py` inserts new groups above the END marker.
+  # Every HttpApi event needs: ApiId, PayloadFormatVersion "2.0", and either
+  # AuthorizationScopes (protected) or Authorizer: NONE (public).
+  # =========================================================================
+  CoursesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/functions/courses/
+      Handler: index.handler
+      Description: Courses API group
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AppTable
+      Events:
+        ListPublicCourses:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: NONE
+        GetPublicCourse:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses/{courseId}
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: NONE
+        ListMyCourses:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses/mine
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - courses:read
+        CreateCourse:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses
+            Method: POST
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - courses:write
+        UpdateCourse:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses/{courseId}
+            Method: PATCH
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - courses:write
+                - courses:admin
+        DeleteCourse:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /courses/{courseId}
+            Method: DELETE
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - courses:admin
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: true
+        EntryPoints:
+          - index.ts
+
+  UsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/functions/users/
+      Handler: index.handler
+      Description: Users API group
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref AppTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref AppTable
+      Events:
+        GetMyProfile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/me
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - users:read
+        UpdateMyProfile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/me
+            Method: PUT
+            PayloadFormatVersion: "2.0"
+            Auth:
+              AuthorizationScopes:
+                - users:write
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        Sourcemap: true
+        EntryPoints:
+          - index.ts
+
+  # <<< FUNCTION GROUPS END <<<
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API ($default stage, so no stage prefix)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  JwtIssuer:
+    Value: !GetAtt UserPool.ProviderURL
+  HostedUiDomain:
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
+  TableName:
+    Value: !Ref AppTable
