@@ -1,32 +1,51 @@
 ---
 name: aws-sam-ts-httpapi
-description: Build type-safe AWS SAM serverless backends in Node.js 24 and TypeScript using HTTP API (PayloadFormatVersion 2.0), Globals, arm64, default route throttling, Cognito JWT default authorizer, PreTokenGeneration group-to-scope mapping, DynamoDB single-table design, S3 + CloudFront media delivery, SAM policy templates, and standardized samconfig.toml deployments. Use when building, reviewing, or scaffolding grouped Lambda APIs on AWS SAM with TypeScript.
+description: Design, scaffold, implement, or review TypeScript backends on AWS SAM. Use for Lambda HTTP APIs, Cognito JWT authorization, DynamoDB, or S3 and CloudFront integrations; adapt architecture, runtime, permissions, and deployment settings to each project's requirements.
 ---
 
 # AWS SAM TypeScript HTTP API
 
-Build maintainable, type-safe serverless backends on AWS SAM using `nodejs24.x` on `arm64`, centralized `Globals`, HTTP API v2.0, Cognito JWT authorization with group-derived scopes, single-table DynamoDB, S3 with CloudFront, SAM policy templates, and `samconfig.toml`.
+Use this skill as a set of implementation patterns, not as a mandatory architecture. Start from the existing repository and add only the AWS services and conventions the project needs.
 
 ## When to Use
 
-* Scaffolding or refactoring an AWS SAM backend using Node.js 24, TypeScript, and `AWS::Serverless::HttpApi`.
-* Grouping related API routes into domain Lambda functions (for example, a course function handling public courses, user courses, and course creation) with per-route JWT scopes.
-* Setting up Cognito PreTokenGeneration to emit scopes from user pool groups, enforcing a default JWT authorizer, or configuring default route throttling.
-* Implementing single-table DynamoDB access patterns, S3 uploads with CloudFront distribution, SAM policy templates, or environment-standardized `samconfig.toml`.
+- Building or reviewing an AWS SAM backend with TypeScript and API Gateway HTTP APIs.
+- Adding Lambda routes, JWT authorization, DynamoDB access, or private S3 media delivery through CloudFront.
+- Scaffolding or refining a serverless API while preserving an existing project's runtime, package manager, and deployment conventions.
 
-## Steps
+For REST API-only features, non-SAM infrastructure, or another language/runtime, use the project's established approach instead of forcing this template.
 
-1. **Centralize shared settings in `Globals`:** Configure `Function` defaults (`Runtime: nodejs24.x`, `Architectures: [arm64]`, `Timeout`, `MemorySize`, `Environment` variables, `Tracing: Active`) and `HttpApi` defaults (`PayloadFormatVersion: "2.0"`, `Auth.DefaultAuthorizer: JwtAuthorizer`, `RouteSettings.ThrottlingBurstLimit` and `ThrottlingRateLimit`) in `template.yaml`.
-2. **Configure Cognito auth and group scopes:** Create the Cognito User Pool, User Pool Client, and a `PreTokenGeneration` Lambda trigger (`V2_0` event version) that reads `request.groupConfiguration.groupsToOverride` and injects space-delimited group scopes into claims/scopes so the HTTP API `JwtAuthorizer` validates route-level `Scopes`.
-3. **Model DynamoDB single-table access:** Define one `AWS::DynamoDB::Table` with `PK` and `SK` (plus `GSI1PK`/`GSI1SK` when needed) and pay-per-request billing. Name entity prefixes and key builders clearly in TypeScript so items never collide.
-4. **Provision S3 and CloudFront:** Create a private S3 bucket (`PublicAccessBlockConfiguration` enabled) and a CloudFront distribution with Origin Access Control (`AWS::CloudFront::OriginAccessControl`) serving assets over HTTPS, passing the bucket name and CloudFront domain into Lambda environment variables.
-5. **Group APIs into domain functions with scopes:** Group cohesive endpoints under a single `AWS::Serverless::Function` using `Events` of type `HttpApi`. Attach route-specific `Auth.Scopes` and explicitly allow unauthenticated access (`Auth.Authorizer: NONE`) on public routes such as getting public courses.
-6. **Apply SAM policy templates and TypeScript safety:** Grant least-privilege data access via `Policies` using SAM policy templates (`DynamoDBCrudPolicy`, `S3CrudPolicy`, etc.) rather than wildcard IAM statements. Enforce strict TypeScript (`strict: true`), validate path/query/body inputs with runtime schemas, and return typed HTTP API v2.0 responses.
-7. **Standardize deployments with `samconfig.toml`:** Define named deployment environments (`[default.deploy.parameters]`, `[staging.deploy.parameters]`, `[prod.deploy.parameters]`) specifying `stack_name`, `region`, `s3_prefix`, `capabilities = "CAPABILITY_IAM"`, `confirm_changeset`, and `parameter_overrides`.
+## Workflow
+
+1. **Inspect the project and requirements.** Read the existing SAM template, package manifest, TypeScript settings, tests, and deployment config. Identify required routes, public/private access, data access patterns, media needs, supported AWS regions, and deployment environments before choosing resources.
+2. **Choose the smallest suitable architecture.** Use an HTTP API when its feature set meets the requirements. Add Cognito, DynamoDB, or S3/CloudFront only when requested or justified. Treat Node.js 24 and arm64 in the sample as adjustable defaults; verify runtime support and native dependency compatibility for the target region and build environment.
+3. **Configure SAM using supported properties.** Put shared Lambda properties in `Globals.Function`. Use a declared `AWS::Serverless::HttpApi` resource for API-wide authorizers and `DefaultRouteSettings`; `Globals.HttpApi` supports only a subset of HTTP API properties and does not support `RouteSettings` or `PayloadFormatVersion`. HTTP API payload format defaults to `2.0`; if setting it explicitly, follow SAM's requirement for an inline `DefinitionBody`.
+4. **Design authorization deliberately.** Configure a JWT authorizer with the intended issuer and audience. Set route-level `Auth.Authorizer: NONE` only for intentionally public routes. Use `Auth.AuthorizationScopes` for protected routes, and authorize from access-token scopes rather than trusting client-supplied identity or role fields.
+5. **Implement real handlers.** Validate path, query, and body inputs at runtime; handle malformed JSON and unsupported routes explicitly; derive identity from verified authorizer claims. Do not return empty data or success-shaped records when persistence or business behavior is still a stub. Use typed API Gateway v2 responses and project-standard schema validation.
+6. **Grant least-privilege permissions.** Give each function only the actions and resources it uses. SAM policy templates are convenient but may grant broader access than a handler needs; inspect the expanded policy and use a narrower template or explicit IAM statement when appropriate. Keep data-access policy off functions that do not access that data.
+7. **Add optional data and media resources with their access controls.** For DynamoDB, define access patterns before selecting partition/sort keys or adding indexes. For a private S3 origin, use CloudFront Origin Access Control and a bucket policy restricted to the distribution ARN. Give upload functions separate, prefix-scoped S3 write access only if uploads are part of the feature.
+8. **Make deployment configuration project-specific.** Keep stack names, regions, stages, parameter overrides, and deployment approval behavior consistent with the project. Do not copy sample account, region, or stage settings without confirming they are appropriate.
+9. **Validate before handoff.** Run `sam validate --lint`, `sam build`, focused tests, and the project's type-check/lint commands. Review the transformed template and IAM policies; use a CloudFormation change set before deploying to a shared or production environment.
+
+## Template Files
+
+- [`templates/sam-template.yaml`](./templates/sam-template.yaml) is a combined example. Cognito, DynamoDB, and S3/CloudFront are optional components; remove unused resources, references, and permissions together.
+- [`templates/ts-handlers.md`](./templates/ts-handlers.md) contains a Cognito trigger example and an intentionally unimplemented route scaffold.
+- [`templates/samconfig.md`](./templates/samconfig.md) shows example default, staging, and production profiles. Replace its region, stack names, and deployment values.
+
+After changing these examples, check that the frontmatter has a skill `name` and task-triggering `description`, every linked template exists, route scopes match the Cognito scope map, and deployment profile stages match the template's allowed `StageName` values. Validate the SAM YAML with `sam validate --lint` and parse any edited TOML configuration.
+
+## Cognito JWT Scopes
+
+Use Cognito's pre-token-generation trigger only when group-derived scopes are needed. For access-token customization, configure `PreTokenGenerationConfig` with `LambdaVersion: V2_0` or `V3_0` as appropriate; V2 access-token customization has user-pool feature-plan requirements. Grant Cognito permission to invoke the Lambda.
+
+Map trusted user-pool groups to the minimum required scopes and return them under `claimsAndScopeOverrideDetails.accessTokenGeneration.scopesToAdd`. API Gateway HTTP API JWT authorizers check scopes on the access token. Do not put an access-token `scope` value into the ID token or overwrite the user's group configuration when only adding scopes.
 
 ## Gotchas
 
-* **Default authorizer blocking public routes:** Setting `Auth.DefaultAuthorizer` on `HttpApi` protects all routes by default. Public endpoints (like public course listing) must explicitly set `Auth: { Authorizer: NONE }` on that route event.
-* **JWT scope format mismatch:** HTTP API `JwtAuthorizer` checks space-delimited `scope` strings in the JWT. Ensure the `PreTokenGeneration` trigger formats scopes cleanly as a space-separated string and maps group names predictably.
-* **Runtime and architecture drift:** Keep `Runtime: nodejs24.x` and `Architectures: [arm64]` in `Globals.Function` so every function and any compiled native dependencies match the target architecture.
-* **DynamoDB single-table key collisions:** Always prefix partition and sort keys with entity names and IDs (such as `COURSE#<id>` and `USER#<userId>#COURSE#<id>`) and validate attributes before writing.
+- **Global HTTP API properties:** `Globals.HttpApi` supports a limited set of properties. Configure API-wide throttling with `DefaultRouteSettings` on an explicit `AWS::Serverless::HttpApi`, or configure individual routes with event `RouteSettings`.
+- **Route scopes:** In a SAM `HttpApi` function event, the property is `Auth.AuthorizationScopes` (not `Auth.Scopes`). Public routes must explicitly override the default authorizer.
+- **Cognito v2 events:** Access-token scope customization requires a supported user-pool tier and a V2/V3 trigger configuration. A function's TypeScript event type alone does not configure Cognito to send that version.
+- **Private S3 origins:** OAC does not by itself grant CloudFront access. Add an S3 bucket policy allowing the CloudFront service principal only for the intended distribution; keep S3 Block Public Access enabled.
+- **Starter code:** The accompanying handler template is route wiring only. Implement validation, persistence, authorization checks, and meaningful error handling before exposing it as a working API.
+- **DynamoDB single-table keys:** Use clear entity prefixes and stable IDs (for example, `COURSE#<id>` and `USER#<userId>#COURSE#<id>`). Confirm each query can be served by its key or a defined index; do not assume one table is appropriate for every workload.

@@ -1,9 +1,16 @@
-# TypeScript Lambda Templates
+# TypeScript Lambda Scaffolds
+
+These are starter examples, not production-ready handlers. Add project-specific validation, persistence, observability, and tests before treating an API route as implemented.
 
 ## Pre-Token Generation Handler (`src/auth/preTokenGeneration.ts`)
 
+This example adds scopes to the access token based on trusted user-pool groups. Configure the user pool to send a V2 or V3 event before using access-token customization.
+
 ```ts
-import type { PreTokenGenerationV2TriggerEvent, PreTokenGenerationV2TriggerHandler } from "aws-lambda";
+import type {
+  PreTokenGenerationV2TriggerEvent,
+  PreTokenGenerationV2TriggerHandler,
+} from "aws-lambda";
 
 const GROUP_SCOPE_MAP: Record<string, string[]> = {
   students: ["courses:read"],
@@ -15,27 +22,18 @@ export const handler: PreTokenGenerationV2TriggerHandler = async (
   event: PreTokenGenerationV2TriggerEvent
 ) => {
   const groups = event.request.groupConfiguration?.groupsToOverride ?? [];
-  const scopeSet = new Set<string>();
+  const scopes = new Set<string>();
 
   for (const group of groups) {
-    const mappedScopes = GROUP_SCOPE_MAP[group] ?? [];
-    for (const scope of mappedScopes) {
-      scopeSet.add(scope);
+    for (const scope of GROUP_SCOPE_MAP[group] ?? []) {
+      scopes.add(scope);
     }
   }
-
-  const scopesString = Array.from(scopeSet).join(" ");
 
   event.response = {
     claimsAndScopeOverrideDetails: {
       accessTokenGeneration: {
-        scopesToAdd: Array.from(scopeSet),
-      },
-      idTokenGeneration: {
-        claimsToOverride: {
-          scope: scopesString,
-          groups: groups.join(","),
-        },
+        scopesToAdd: [...scopes],
       },
     },
   };
@@ -44,37 +42,25 @@ export const handler: PreTokenGenerationV2TriggerHandler = async (
 };
 ```
 
-## Grouped Course API Handler (`src/courses/handler.ts`)
+Only map groups assigned through a trusted administrative process. Keep the scope map aligned with the API's route-level `AuthorizationScopes`.
+
+## Grouped Course API Route Scaffold (`src/courses/handler.ts`)
+
+The routes and authorization are declared in the SAM template. This handler deliberately returns `501` for known routes until application behavior is implemented; it does not pretend that empty data or an in-memory object was persisted.
 
 ```ts
-import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
+import type {
+  APIGatewayProxyEventV2,
+  APIGatewayProxyStructuredResultV2,
+} from "aws-lambda";
 
-export interface CourseRecord {
-  PK: string;
-  SK: string;
-  entityType: "COURSE";
-  courseId: string;
-  title: string;
-  ownerId: string;
-  isPublic: boolean;
-  thumbnailUrl?: string;
-}
+const ROUTES = new Set([
+  "GET /courses/public",
+  "GET /courses/my",
+  "POST /courses",
+]);
 
-export function buildCourseKeys(courseId: string): { PK: string; SK: string } {
-  return {
-    PK: `COURSE#${courseId}`,
-    SK: "METADATA",
-  };
-}
-
-export function buildUserCourseKeys(userId: string, courseId: string): { PK: string; SK: string } {
-  return {
-    PK: `USER#${userId}`,
-    SK: `COURSE#${courseId}`,
-  };
-}
-
-export function jsonResponse(
+function jsonResponse(
   statusCode: number,
   body: Record<string, unknown>
 ): APIGatewayProxyStructuredResultV2 {
@@ -88,60 +74,15 @@ export function jsonResponse(
 export async function handler(
   event: APIGatewayProxyEventV2
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const routeKey = event.routeKey;
-  const cdnDomain = process.env.MEDIA_CDN_DOMAIN ?? "";
-  const tableName = process.env.TABLE_NAME ?? "";
-
-  if (!tableName) {
-    return jsonResponse(500, { error: "Missing TABLE_NAME configuration" });
+  if (!ROUTES.has(event.routeKey)) {
+    return jsonResponse(404, { error: "Route not found" });
   }
 
-  if (routeKey === "GET /courses/public") {
-    return jsonResponse(200, {
-      courses: [],
-      cdnBaseUrl: cdnDomain ? `https://${cdnDomain}` : "",
-    });
-  }
-
-  const jwtClaims = event.requestContext.authorizer?.jwt?.claims;
-  const sub = typeof jwtClaims?.sub === "string" ? jwtClaims.sub : undefined;
-
-  if (routeKey === "GET /courses/my") {
-    if (!sub) {
-      return jsonResponse(401, { error: "Unauthorized" });
-    }
-    return jsonResponse(200, { userId: sub, courses: [] });
-  }
-
-  if (routeKey === "POST /courses") {
-    if (!sub) {
-      return jsonResponse(401, { error: "Unauthorized" });
-    }
-
-    let parsed: { title?: unknown; isPublic?: unknown };
-    try {
-      parsed = event.body ? (JSON.parse(event.body) as { title?: unknown; isPublic?: unknown }) : {};
-    } catch {
-      return jsonResponse(400, { error: "Invalid JSON payload" });
-    }
-
-    if (typeof parsed.title !== "string" || parsed.title.trim().length === 0) {
-      return jsonResponse(400, { error: "Course title is required" });
-    }
-
-    const courseId = crypto.randomUUID();
-    const record: CourseRecord = {
-      ...buildCourseKeys(courseId),
-      entityType: "COURSE",
-      courseId,
-      title: parsed.title.trim(),
-      ownerId: sub,
-      isPublic: Boolean(parsed.isPublic),
-    };
-
-    return jsonResponse(201, { course: record });
-  }
-
-  return jsonResponse(404, { error: "Route not found" });
+  return jsonResponse(501, {
+    error: "Route handler is not implemented",
+    route: event.routeKey,
+  });
 }
 ```
+
+Implement each route using validated input, the verified JWT claims in `requestContext.authorizer`, and the repository's existing persistence helpers. Add only the IAM actions and resources those implementations require.

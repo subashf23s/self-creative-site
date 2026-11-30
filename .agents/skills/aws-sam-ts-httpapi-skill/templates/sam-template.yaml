@@ -1,12 +1,19 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: TypeScript Node.js 24 AWS SAM HTTP API v2.0 backend template
+Description: Example TypeScript AWS SAM HTTP API backend; adapt optional resources to the project
 
 Parameters:
   StageName:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
+  LambdaRuntime:
+    Type: String
+    Default: nodejs24.x
+  LambdaArchitecture:
+    Type: String
+    Default: arm64
+    AllowedValues: [arm64, x86_64]
   ThrottleBurstLimit:
     Type: Number
     Default: 100
@@ -16,47 +23,52 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: nodejs24.x
+    Runtime: !Ref LambdaRuntime
     Architectures:
-      - arm64
+      - !Ref LambdaArchitecture
     Timeout: 15
     MemorySize: 512
     Tracing: Active
     Environment:
       Variables:
         STAGE: !Ref StageName
-        TABLE_NAME: !Ref AppTable
-        MEDIA_BUCKET_NAME: !Ref MediaBucket
-        MEDIA_CDN_DOMAIN: !GetAtt MediaDistribution.DomainName
-  HttpApi:
-    PayloadFormatVersion: "2.0"
-    Auth:
-      DefaultAuthorizer: CognitoJwtAuthorizer
-      Authorizers:
-        CognitoJwtAuthorizer:
-          JwtConfiguration:
-            issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
-            audience:
-              - !Ref UserPoolClient
-          IdentitySource: "$request.header.Authorization"
-    RouteSettings:
-      ThrottlingBurstLimit: !Ref ThrottleBurstLimit
-      ThrottlingRateLimit: !Ref ThrottleRateLimit
 
 Resources:
+  # Optional Cognito JWT setup; replace or remove if the project uses another auth provider.
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+              audience:
+                - !Ref UserPoolClient
+            IdentitySource: '$request.header.Authorization'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: !Ref ThrottleBurstLimit
+        ThrottlingRateLimit: !Ref ThrottleRateLimit
+
   UserPool:
     Type: AWS::Cognito::UserPool
     Properties:
-      UserPoolName: !Sub "${AWS::StackName}-users"
+      UserPoolName: !Sub '${AWS::StackName}-users'
       UsernameAttributes:
         - email
       AutoVerifiedAttributes:
         - email
+      LambdaConfig:
+        PreTokenGenerationConfig:
+          LambdaArn: !GetAtt PreTokenGenerationFunction.Arn
+          LambdaVersion: V2_0
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
     Properties:
-      ClientName: !Sub "${AWS::StackName}-web-client"
+      ClientName: !Sub '${AWS::StackName}-web-client'
       UserPoolId: !Ref UserPool
       ExplicitAuthFlows:
         - ALLOW_USER_SRP_AUTH
@@ -68,10 +80,19 @@ Resources:
       CodeUri: src/auth/
       Handler: preTokenGeneration.handler
 
+  AllowCognitoToInvokePreTokenGeneration:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PreTokenGenerationFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  # Optional single-table example; remove if the project uses another datastore.
   AppTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: !Sub "${AWS::StackName}-single-table"
+      TableName: !Sub '${AWS::StackName}-single-table'
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: PK
@@ -84,10 +105,10 @@ Resources:
         - AttributeName: SK
           KeyType: RANGE
 
+  # Optional private media delivery; remove if the project does not serve media.
   MediaBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "${AWS::StackName}-media-${AWS::AccountId}"
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -98,7 +119,7 @@ Resources:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub "${AWS::StackName}-media-oac"
+        Name: !Sub '${AWS::StackName}-media-oac'
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
@@ -122,20 +143,45 @@ Resources:
           ForwardedValues:
             QueryString: false
 
+  MediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MediaBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${MediaBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${MediaDistribution}'
+
   CourseFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: src/courses/
       Handler: handler.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AppTable
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AppTable
-        - S3CrudPolicy:
-            BucketName: !Ref MediaBucket
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:PutItem
+              Resource: !GetAtt AppTable.Arn
       Events:
         GetPublicCourses:
           Type: HttpApi
           Properties:
+            ApiId: !Ref HttpApi
             Path: /courses/public
             Method: GET
             Auth:
@@ -143,24 +189,26 @@ Resources:
         GetMyCourses:
           Type: HttpApi
           Properties:
+            ApiId: !Ref HttpApi
             Path: /courses/my
             Method: GET
             Auth:
-              Scopes:
+              AuthorizationScopes:
                 - courses:read
         CreateCourse:
           Type: HttpApi
           Properties:
+            ApiId: !Ref HttpApi
             Path: /courses
             Method: POST
             Auth:
-              Scopes:
+              AuthorizationScopes:
                 - courses:write
 
 Outputs:
   HttpApiUrl:
-    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/'
   MediaCdnUrl:
-    Value: !Sub "https://${MediaDistribution.DomainName}"
+    Value: !Sub 'https://${MediaDistribution.DomainName}'
   TableName:
     Value: !Ref AppTable
