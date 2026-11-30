@@ -50,6 +50,9 @@ sign-in or token refresh.
 
 ## Everyday commands
 
+Prerequisites: Node.js 24, Python 3.11+, and the AWS SAM CLI. Install the convention checker's Python
+dependency once with `python3 -m pip install -r requirements-dev.txt`.
+
 ```bash
 npm install
 npm run typecheck          # tsc --noEmit

@@ -5,7 +5,7 @@ Usage: check_conventions.py [PROJECT_DIR] [--json]
 
 Checks template.yaml and samconfig.toml (and src/shared/scopes.ts when present).
 Prints one line per check plus the route/scope table, and exits 1 if any check FAILs.
-Needs PyYAML (pip install pyyaml). Python 3.11+ for tomllib.
+Needs Python 3.11+ and the packages in requirements-dev.txt.
 """
 from __future__ import annotations
 
@@ -93,11 +93,10 @@ def check_template(project: Path) -> list[dict]:
     record(tpl.get("Transform") == "AWS::Serverless-2016-10-31", "Transform is AWS::Serverless-2016-10-31")
     record(g_fn.get("Runtime") == "nodejs24.x", "Globals.Function.Runtime is nodejs24.x", f"got {g_fn.get('Runtime')!r}")
     record(g_fn.get("Architectures") == ["arm64"], "Globals.Function.Architectures is [arm64]", f"got {g_fn.get('Architectures')!r}")
-    drc = g_api.get("DefaultRouteSettings") or {}
     record(
-        "ThrottlingBurstLimit" in drc and "ThrottlingRateLimit" in drc,
-        "Globals.HttpApi.DefaultRouteSettings sets throttling burst and rate limits",
-        f"got {sorted(drc)}",
+        not (set(g_api) - {"AccessLogSettings", "Auth", "PropagateTags", "StageVariables", "Tags"}),
+        "Globals.HttpApi uses only supported global properties",
+        f"unsupported: {sorted(set(g_api) - {'AccessLogSettings', 'Auth', 'PropagateTags', 'StageVariables', 'Tags'})}",
     )
 
     functions = {k: v for k, v in resources.items() if v.get("Type") == "AWS::Serverless::Function"}
@@ -106,7 +105,15 @@ def check_template(project: Path) -> list[dict]:
     record(bool(apis), "An AWS::Serverless::HttpApi resource exists")
     authorizer_names: set[str] = set()
     for name, api in apis.items():
-        auth = (api.get("Properties") or {}).get("Auth") or {}
+        api_props = api.get("Properties") or {}
+        route_settings = api_props.get("DefaultRouteSettings") or {}
+        record(
+            "ThrottlingBurstLimit" in route_settings and "ThrottlingRateLimit" in route_settings,
+            f"{name}: DefaultRouteSettings sets throttling burst and rate limits",
+            f"got {sorted(route_settings)}",
+        )
+        record(bool(api_props.get("CorsConfiguration")), f"{name}: CORS is configured on the API resource")
+        auth = api_props.get("Auth") or {}
         default = auth.get("DefaultAuthorizer")
         authorizers = auth.get("Authorizers") or {}
         authorizer_names |= set(authorizers)
@@ -133,7 +140,7 @@ def check_template(project: Path) -> list[dict]:
 
         policies = props.get("Policies") or []
         inline = [p for p in policies if isinstance(p, dict) and ("Statement" in p or "Version" in p)]
-        record(not inline, f"{fname}: Policies use SAM policy templates, not inline statements", "move inline statements to a policy template (see references/template-yaml.md)")
+        record(not inline, f"{fname}: Policies use SAM policy templates where suitable", "review the inline policy for least privilege and explain why no template is narrow enough (see references/template-yaml.md)", warn=True)
         arns = [p for p in policies if isinstance(p, str)]
         record(not arns, f"{fname}: Policies avoid raw managed-policy ARNs", f"{arns}", warn=True)
         if any(isinstance(p, dict) and ("Statement" in p) for p in policies):

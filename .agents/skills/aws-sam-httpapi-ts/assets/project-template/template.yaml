@@ -78,17 +78,6 @@ Globals:
       Project: !Ref ProjectName
       Stage: !Ref Stage
   HttpApi:
-    CorsConfiguration:
-      AllowOrigins:
-        - !Ref CorsAllowedOrigin
-      AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
-      AllowHeaders: [authorization, content-type]
-      MaxAge: 600
-    # Default route settings = throttling for every route in one place.
-    DefaultRouteSettings:
-      ThrottlingRateLimit: !Ref ThrottlingRateLimit
-      ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
-      DetailedMetricsEnabled: true
     AccessLogSettings:
       DestinationArn: !GetAtt ApiAccessLogGroup.Arn
       Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","routeKey":"$context.routeKey","status":"$context.status","responseLatency":"$context.responseLatency","integrationError":"$context.integrationErrorMessage","authorizerError":"$context.authorizer.error"}'
@@ -105,6 +94,16 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       Description: !Sub "${ProjectName}-${Stage} HTTP API"
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref CorsAllowedOrigin
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+        DetailedMetricsEnabled: true
       Auth:
         DefaultAuthorizer: CognitoJwt
         Authorizers:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a new SAM backend project from assets/project-template.
 
-Usage: scaffold.py --name my-api [--region ap-south-1] [--out ./my-api] [--force]
+Usage: scaffold.py --name my-api --region ap-south-1 [--out ./my-api] [--force]
 
 Copies the template, substitutes {{PROJECT_NAME}} and {{REGION}}, and also drops
 check_conventions.py and add_group.py into the project's scripts/ folder so the
@@ -23,7 +23,7 @@ TEXT_SUFFIXES = {".yaml", ".yml", ".toml", ".json", ".ts", ".md", ".gitignore", 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", required=True, help="lower-case project slug, e.g. learnhub-api")
-    ap.add_argument("--region", default="ap-south-1")
+    ap.add_argument("--region", required=True, help="AWS region for the new project")
     ap.add_argument("--out", help="target directory (default: ./<name>)")
     ap.add_argument("--force", action="store_true", help="allow a non-empty target directory")
     args = ap.parse_args()
@@ -32,8 +32,8 @@ def main() -> None:
         sys.exit("--name must be lower case letters, digits and hyphens, 2-31 chars, starting with a letter")
     if any(bad in args.name for bad in ("aws", "amazon", "cognito")):
         sys.exit('--name must not contain "aws", "amazon" or "cognito" (Cognito rejects such domain prefixes)')
-    if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", args.region):
-        sys.exit(f"--region {args.region!r} does not look like an AWS region")
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-\d+", args.region):
+        sys.exit(f"--region {args.region!r} is not a valid AWS region identifier")
 
     out = Path(args.out or args.name).resolve()
     if out.exists() and any(out.iterdir()) and not args.force:

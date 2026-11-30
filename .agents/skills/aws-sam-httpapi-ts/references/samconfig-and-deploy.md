@@ -10,8 +10,8 @@
 
 ## Layout
 
-`samconfig.toml` has the same five sections for every environment, so the file reads as a table and a
-missing setting stands out:
+Each environment has the same four deployment sections; the optional `sync` section is for local
+development only:
 
 ```toml
 version = 0.1
@@ -23,7 +23,8 @@ version = 0.1
 ```
 
 `[default.*]` is the dev environment (what runs when no `--config-env` is given); `[staging.*]` and
-`[prod.*]` follow. `[default.sync.parameters]` adds `watch = true` for `sam sync` during development.
+`[prod.*]` follow. `[default.sync.parameters]` adds `watch = true` for `sam sync` during development;
+staging and prod intentionally have no sync section.
 
 Conventions:
 - `stack_name` is `<project>-<env>` and unique per environment (the checker verifies this).

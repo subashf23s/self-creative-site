@@ -19,13 +19,14 @@ table, Cognito, pre-token function, function groups) -> `Outputs`. New function 
 
 ## Globals: what goes where
 
-`Globals.Function` holds: `Runtime: nodejs24.x`, `Architectures: [arm64]`, `MemorySize`, `Timeout`,
+`Globals.Function` holds the scaffold defaults: `Runtime: nodejs24.x`, `Architectures: [arm64]`, `MemorySize`, `Timeout`,
 `Tracing: Active`, JSON `LoggingConfig`, shared environment variables (`NODE_OPTIONS=--enable-source-maps`,
-`STAGE`, `TABLE_NAME`) and tags. A function overrides a Globals value only with a reason (the pre-token
-function sets `Timeout: 5` because Cognito allows triggers 5 seconds).
+`STAGE`, `TABLE_NAME`) and tags. Use only settings genuinely shared by the functions. Existing projects
+may use different runtimes, architectures, and environment values.
 
-`Globals.HttpApi` holds: `CorsConfiguration`, `DefaultRouteSettings` (throttling), `AccessLogSettings`, tags.
-`DefaultRouteSettings` is where throttling is configured:
+`Globals.HttpApi` supports only `AccessLogSettings`, `Auth`, `PropagateTags`, `StageVariables`, and `Tags`.
+Keep API-level `CorsConfiguration` and `DefaultRouteSettings` on the explicit `AWS::Serverless::HttpApi`
+resource. `DefaultRouteSettings` is where this scaffold configures throttling:
 
 ```yaml
 DefaultRouteSettings:
@@ -36,11 +37,41 @@ DefaultRouteSettings:
 
 Override a single route only when it truly differs, via `RouteSettings` on the API or the event.
 
-Not in Globals: `Events` (SAM does not support them there), and, by convention in this project, `Auth`.
+Not in Globals: `CorsConfiguration`, `DefaultRouteSettings`, and `Events`. `Auth` is supported globally,
+but by convention in this project it stays on the `HttpApi` resource.
 The authorizer refers to the user pool and its client, so it stays on the `HttpApi` resource where those
 references are visible next to the API they protect.
 
 For a policy template not listed below, check the official SAM policy template list before writing IAM.
+
+## Optional private media delivery
+
+The bundled project does not create an S3 bucket or CloudFront distribution. Add them only when the
+project needs media delivery. Keep S3 Block Public Access enabled, configure CloudFront Origin Access
+Control to always sign S3 origin requests, and add a bucket policy restricted to that distribution.
+OAC alone does not grant bucket access. Keep any Lambda upload permission separate and limited to the
+required bucket prefix and write actions.
+
+```yaml
+MediaBucketPolicy:
+  Type: AWS::S3::BucketPolicy
+  Properties:
+    Bucket: !Ref MediaBucket
+    PolicyDocument:
+      Version: "2012-10-17"
+      Statement:
+        - Effect: Allow
+          Principal:
+            Service: cloudfront.amazonaws.com
+          Action: s3:GetObject
+          Resource: !Sub "${MediaBucket.Arn}/*"
+          Condition:
+            StringEquals:
+              AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${MediaDistribution}"
+```
+
+For the supported Globals property list, refer to the current
+[AWS SAM Globals documentation](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-specification-template-anatomy-globals.html).
 
 ## The HttpApi resource
 
@@ -48,6 +79,14 @@ For a policy template not listed below, check the official SAM policy template l
 HttpApi:
   Type: AWS::Serverless::HttpApi
   Properties:
+    CorsConfiguration:
+      AllowOrigins: [!Ref CorsAllowedOrigin]
+      AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+      AllowHeaders: [authorization, content-type]
+    DefaultRouteSettings:
+      ThrottlingRateLimit: !Ref ThrottlingRateLimit
+      ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+      DetailedMetricsEnabled: true
     Auth:
       DefaultAuthorizer: CognitoJwt
       Authorizers:
@@ -78,7 +117,9 @@ Static routes beat parameterised ones, so `GET /courses/mine` and `GET /courses/
 
 ## SAM policy templates
 
-Use these in `Policies:` instead of IAM statements. Parameters shown are the usual ones.
+Prefer these in `Policies:` when they grant no more access than the handler needs. If a template is too
+broad or no template fits, use a specific IAM statement and document the exception; the convention
+checker reports inline policies for review. Parameters shown are the usual ones.
 
 | Need | Template |
 |---|---|
@@ -119,6 +160,7 @@ If `sam build` reports that esbuild is missing, run `npm install` at the project
 ## Things CloudFormation will reject
 
 - YAML anchors/aliases and merge keys.
+- Unsupported properties under `Globals.HttpApi`, including `CorsConfiguration` and `DefaultRouteSettings`.
 - A quoted-number mismatch: `PayloadFormatVersion: 2.0` parses as a float; write `"2.0"`.
 - A circular dependency between the user pool and the pre-token function (see SKILL.md rules).
 - A Cognito domain prefix containing `aws`, `amazon` or `cognito`.
