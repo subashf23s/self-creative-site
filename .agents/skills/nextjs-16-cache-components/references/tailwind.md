@@ -11,11 +11,23 @@
 ## 1. Setup
 
 ```bash
-npm i -D tailwindcss @tailwindcss/postcss postcss
+npm i -D tailwindcss @tailwindcss/turbopack
 ```
-```js
-// postcss.config.mjs
-export default { plugins: { "@tailwindcss/postcss": {} } };
+```ts
+// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
+  },
+};
+
+export default nextConfig;
 ```
 ```css
 /* app/globals.css */

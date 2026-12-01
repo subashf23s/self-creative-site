@@ -38,6 +38,7 @@ Rules that follow from this (the reasons matter, since they are what you will de
 - **Do not export `dynamic`, `revalidate`, `fetchCache` or `runtime = "edge"`.** Segment config is replaced by `use cache` + `cacheLife`; `runtime` is not supported with Cache Components.
 - **`middleware.ts` is now `proxy.ts`** (Node runtime). Use it for optimistic redirects only; authorization belongs next to data (the DAL).
 - **Keep `cacheLife` stale >= 30 s** on anything you want prefetched, and avoid very short revalidate (<1 s on the server) because the entry is then treated as dynamic.
+- Tailwind CSS v4 uses the `@tailwindcss/turbopack` loader configured under `turbopack.rules` in `next.config.ts`; do not configure it through PostCSS.
 
 ## What goes where (read on demand)
 

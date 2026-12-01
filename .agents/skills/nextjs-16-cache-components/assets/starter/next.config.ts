@@ -11,6 +11,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
+  },
   // Dynamic by default; opt into caching with "use cache". Prerenders a static shell and streams the rest.
   cacheComponents: true,
   // Set explicitly: leaving it unset logs a warning. Prefetches each route's App Shell for instant navigations.
