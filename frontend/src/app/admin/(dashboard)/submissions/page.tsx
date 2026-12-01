@@ -1,8 +1,23 @@
-import { requireAdminSession } from "@/lib/auth";
+import { Suspense } from "react";
+import { requireAdminSessionForRender } from "@/lib/auth";
 import { listAdminSubmissions } from "@/lib/cms-client";
 
-export default async function AdminSubmissionsPage() {
-  const session = await requireAdminSession();
+export default function AdminSubmissionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="animate-pulse text-sm text-ink-soft">
+          Loading messages...
+        </div>
+      }
+    >
+      <AdminSubmissionsContent />
+    </Suspense>
+  );
+}
+
+async function AdminSubmissionsContent() {
+  const session = await requireAdminSessionForRender();
   const submissions = await listAdminSubmissions(session.accessToken);
 
   return (

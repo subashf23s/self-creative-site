@@ -54,7 +54,7 @@ Pick by how wrong stale data is allowed to be. Marketing pages: `days`. Catalogu
 
 `cacheTag` can be called several times; tags are plain strings stored unencrypted, so use ids, never emails or tokens. Tag with both a collection tag (`posts`) and an item tag (`post:slug`) so you can invalidate either.
 
-Stable wall-clock annotations, such as a copyright year, can use a cached read with `cacheLife("max")` so the value remains prerenderable:
+Stable wall-clock annotations, such as a copyright year, can use a cached read with `cacheLife("max")` so the value remains prerenderable. Keep this only for values that are intentionally shared and may remain fixed for the cache lifetime:
 
 ```ts
 import { cacheLife } from "next/cache";
@@ -65,6 +65,8 @@ async function getCurrentYear() {
   return new Date().getFullYear();
 }
 ```
+
+For a value that must reflect the current request (for example, checking whether a session token has expired), do not use a shared cache. Render the relevant server component beneath `<Suspense>` and call `await connection()` before reading the clock. `<Suspense>` by itself handles async suspension; it does not defer synchronous `Date.now()` or `new Date()` calls.
 
 ## 4. Invalidation
 
@@ -97,9 +99,26 @@ Layouts persist across navigations and are not re-rendered, so a layout cannot p
 
 ## 6. Dynamic routes
 
-`/blog/[slug]` has unknown params at build time. Either:
-- export `generateStaticParams` with at least one real entry (an empty array is a build error), and unknown slugs render on demand; or
-- read `params` inside `<Suspense>` so the shell does not depend on it.
+With `partialPrefetching: true`, URL-specific params do not belong in the shared App Shell, even when `generateStaticParams` knows their values. Pass the `params` promise to a child inside `<Suspense>` and await it there:
+
+```tsx
+type Props = { params: Promise<{ slug: string }> };
+
+async function PostContent({ params }: Props) {
+  const { slug } = await params;
+  // Load and render URL-specific content here.
+}
+
+export default function PostPage({ params }: Props) {
+  return (
+    <Suspense fallback={<PostSkeleton />}>
+      <PostContent params={params} />
+    </Suspense>
+  );
+}
+```
+
+`generateMetadata` may await its own `params` prop. If partial prefetching is disabled and the route relies on ISR for paths not returned by `generateStaticParams`, follow the installed version's ISR guidance; awaiting params outside Suspense may be required for those paths.
 
 Call `notFound()` before any streamed output when the item is missing so the response gets a true 404 status (matters for SEO).
 
@@ -109,7 +128,7 @@ Call `notFound()` before any streamed output when the item is missing so the res
 |---|---|---|
 | `Uncached data was accessed outside of <Suspense>` | request data or uncached fetch in the shell | add `<Suspense>` lower in the tree, or add `"use cache"` if the data is shareable |
 | `Route used cookies() inside "use cache"` | request API in a cache scope | read outside and pass in, or use `"use cache: private"` |
-| `Route used new Date() / Math.random() before accessing uncached data` | non-deterministic value during prerender | move into a client effect, a Suspense child, or a cached function |
+| `Route used Date.now() / new Date() / Math.random() during prerender` | synchronous, non-deterministic value ran in the static shell | for per-request values, put the component under `<Suspense>` and call `await connection()` before the read; for deliberately shared values, use an async `"use cache"` function with `cacheLife`; a Suspense boundary alone does not defer synchronous reads |
 | `generateStaticParams must return at least one` | empty array with Cache Components | return a real sample, or read params in Suspense |
 | `Route segment config "dynamic" is not compatible` | old config | delete the export, use `use cache`/`cacheLife` |
 | `"use cache" functions must be async` | sync function | make it `async` |

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getAllPosts, getPost } from "@/lib/data";
 import { absoluteUrl, SITE } from "@/lib/site";
 import { JsonLd } from "@/components/json-ld";
@@ -18,7 +19,7 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
   const post = await getPost(slug);
-  if (!post) return {}; // the page itself calls notFound()
+  if (!post) notFound();
   const url = `/blog/${post.slug}`;
   return {
     title: post.title,
@@ -29,8 +30,16 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">): Promis
   };
 }
 
-export default async function PostPage(props: PageProps<"/blog/[slug]">) {
-  const { slug } = await props.params;
+export default function PostPage(props: PageProps<"/blog/[slug]">) {
+  return (
+    <Suspense fallback={<p className="animate-pulse text-muted-foreground">Loading article...</p>}>
+      <PostContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function PostContent({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {
+  const { slug } = await params;
   const post = await getPost(slug);
   if (!post) notFound(); // real 404 status, rendered with app/not-found.tsx
 

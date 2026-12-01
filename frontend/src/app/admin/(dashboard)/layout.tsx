@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { requireAdminSession } from "@/lib/auth";
+import { requireAdminSessionForRender } from "@/lib/auth";
 
 async function ProtectedAdminShell({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await requireAdminSession();
+  const session = await requireAdminSessionForRender();
 
   return (
     <div className="flex min-h-screen flex-col bg-paper lg:flex-row">

@@ -1,14 +1,17 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { requireAdminSession } from "@/lib/auth";
+import { requireAdminSessionForRender } from "@/lib/auth";
 import { getAdminPage, getAdminSettings } from "@/lib/cms-client";
 import { PageBuilderClient } from "./PageBuilderClient";
 
-export default async function AdminPageBuilderRoute({
-  params,
-}: {
+type Props = {
   params: Promise<{ slug: string }>;
-}) {
-  const session = await requireAdminSession();
+};
+
+async function AdminPageBuilderContent({
+  params,
+}: Props) {
+  const session = await requireAdminSessionForRender();
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
 
@@ -24,5 +27,19 @@ export default async function AdminPageBuilderRoute({
       initialPage={page}
       accentColor={settings.accentColor}
     />
+  );
+}
+
+export default function AdminPageBuilderRoute({ params }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <div className="animate-pulse text-sm text-ink-soft">
+          Loading page builder...
+        </div>
+      }
+    >
+      <AdminPageBuilderContent params={params} />
+    </Suspense>
   );
 }

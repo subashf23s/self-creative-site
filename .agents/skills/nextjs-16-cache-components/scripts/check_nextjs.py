@@ -107,6 +107,13 @@ def check_source(root, file):
         add("error", "sync-request-api", rel, lineno(t, m.start()), f"`{m.group(1)}()` is async; `await` it")
     if re.search(r"params\.\w+", t) and re.search(r"(?s)export default (async )?function \w*Page\w*\(\s*\{\s*params\b", t) and "await" not in t.split("params")[0][-0:] and not re.search(r"await\s+params|Promise<", t):
         add("warn", "sync-params", rel, 0, "`params` is a Promise in Next 15+; type it as Promise and await it")
+    page = re.search(r"export default (?:async )?function \w+\s*\([^)]*\)\s*\{", t)
+    if page:
+        page_body = t[page.end():]
+        url_read = re.search(r"\bawait\s+(?:(?:props|pageProps)\.)?(?:params|searchParams)\b", page_body)
+        suspense = re.search(r"<Suspense\b", page_body)
+        if url_read and suspense and url_read.start() < suspense.start():
+            add("warn", "url-data-before-suspense", rel, lineno(t, page.end() + url_read.start()), "URL-specific `params`/`searchParams` are awaited before this page's Suspense boundary; pass the Promise to a child rendered inside Suspense")
 
     # use cache scopes reading request data
     for m in re.finditer(r"""(?s)(async\s+function\s+\w+[^{]*\{|=>\s*\{)\s*['"]use cache(?!: private)(?::\s*\w+)?['"];?(.*?)(?=\n\}\s*\n|\Z)""", t):
@@ -123,7 +130,7 @@ def check_source(root, file):
     # prerender-unsafe values in server components
     if not is_client and ext in {".tsx", ".jsx"} and "/app/" in f"/{rel.as_posix()}":
         for m in re.finditer(r"\bnew Date\(\)|\bDate\.now\(\)|\bMath\.random\(\)|crypto\.randomUUID\(\)", t):
-            add("warn", "prerender-unsafe", rel, lineno(t, m.start()), f"`{m.group(0)}` in a Server Component fails prerendering; move to a client effect, Suspense child or cached function")
+            add("warn", "prerender-unsafe", rel, lineno(t, m.start()), f"`{m.group(0)}` in a Server Component may fail prerendering; for per-request values use `await connection()` inside a Suspense child, for shared stable values use an async `use cache` function, or read it in a client effect (Suspense alone does not defer synchronous reads)")
 
     # revalidateTag single arg
     for m in re.finditer(r"revalidateTag\(\s*([^,()]+|`[^`]*`)\s*\)", t):

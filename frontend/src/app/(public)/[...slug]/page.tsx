@@ -12,16 +12,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const normalized = slug.join("/").toLowerCase();
   const page = await getPublicPage(normalized);
-  if (!page) return { title: "Page Not Found" };
+  if (!page) notFound();
   return {
     title: page.seo.metaTitle || page.title,
     description: page.seo.metaDescription,
   };
 }
 
-async function DynamicPageContent({ slug }: { slug: string }) {
+async function DynamicPageContent({ params }: Props) {
+  const { slug } = await params;
+  const normalized = slug.join("/").toLowerCase();
   const [page, settings] = await Promise.all([
-    getPublicPage(slug),
+    getPublicPage(normalized),
     getPublicSettings(),
   ]);
 
@@ -35,10 +37,7 @@ async function DynamicPageContent({ slug }: { slug: string }) {
   );
 }
 
-export default async function DynamicPage({ params }: Props) {
-  const { slug } = await params;
-  const normalized = slug.join("/").toLowerCase();
-
+export default function DynamicPage({ params }: Props) {
   return (
     <Suspense
       fallback={
@@ -48,7 +47,7 @@ export default async function DynamicPage({ params }: Props) {
         </div>
       }
     >
-      <DynamicPageContent slug={normalized} />
+      <DynamicPageContent params={params} />
     </Suspense>
   );
 }

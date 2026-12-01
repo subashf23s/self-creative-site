@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 const COOKIE_NAME = "cms_admin_session";
 const SESSION_SECRET =
@@ -141,4 +142,10 @@ export async function requireAdminSession(): Promise<AdminSession> {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
   return session;
+}
+
+/** Use from a page component inside its own Suspense boundary, not from a Server Action. */
+export async function requireAdminSessionForRender(): Promise<AdminSession> {
+  await connection();
+  return requireAdminSession();
 }

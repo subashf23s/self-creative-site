@@ -23,9 +23,10 @@ APIs in this area moved between 15 and 16.x. Before writing code in an existing 
 | Data | Example | Pattern |
 |---|---|---|
 | Same for everyone, changes rarely | blog post, product, nav | `"use cache"` + `cacheLife` + `cacheTag`; lands in the static shell |
-| Same for everyone, changes per request | stock price, "now" | No cache; wrap in `<Suspense>` so it streams |
+| Same for everyone, intentionally stable | copyright year, build annotation | Async `"use cache"` function + an appropriate `cacheLife` |
+| Must use the current time for this request | session expiry check, request timestamp | Put the server component under `<Suspense>` and call `await connection()` before the time read; never share-cache user/session validity |
 | Depends on the cookie / session | current user, cart | Read in `<Suspense>`; wrap with `"use cache: private"` only if worth caching per browser |
-| Depends on `params` | `/blog/[slug]` | `generateStaticParams` (real entries) or read inside `<Suspense>` |
+| Depends on `params` | `/blog/[slug]` | With `partialPrefetching: true`, pass the Promise to a child under `<Suspense>` and await it there, even for known static params |
 | Depends on `searchParams` | `?q=` | Always runtime: read inside `<Suspense>` |
 | Mutation | save note | Server Action, re-check session, `updateTag` (read-your-writes) or `revalidateTag(tag, "max")` |
 
@@ -33,7 +34,7 @@ Rules that follow from this (the reasons matter, since they are what you will de
 
 - **Cache scopes cannot read `cookies()`, `headers()` or `searchParams`.** The cache key would then depend on request data that is not part of the key. Read it outside, pass the values in as arguments. The only exception is `"use cache: private"`, which keeps results in the browser.
 - **Never put a cookie-derived value in a shared cache.** Resolve the user first, then call an *unexported* cached function with the id, so no caller can pass someone else's id (see `lib/data.ts` in the starter).
-- **`new Date()`, `Math.random()`, `crypto.randomUUID()` during prerender fail the build.** Move them into a Client Component effect, a `<Suspense>` child, or a cached function.
+- **Synchronous values such as `Date.now()`, `new Date()`, `Math.random()`, and `crypto.randomUUID()` need an explicit rendering boundary.** For a per-request value, put its Server Component under `<Suspense>` and call `await connection()` before reading it; a Suspense boundary alone does not defer a synchronous read. For an intentionally shared, stable value, use an async `"use cache"` function with a suitable `cacheLife`. Client-only values can be read in a Client Component effect. Never cache time-sensitive session validity in a shared cache.
 - **Put `<Suspense>` as low as possible.** A boundary around the whole page makes the shell empty and hurts LCP. A boundary around only the personalised bit keeps the rest static.
 - **Do not export `dynamic`, `revalidate`, `fetchCache` or `runtime = "edge"`.** Segment config is replaced by `use cache` + `cacheLife`; `runtime` is not supported with Cache Components.
 - **`middleware.ts` is now `proxy.ts`** (Node runtime). Use it for optimistic redirects only; authorization belongs next to data (the DAL).
@@ -59,7 +60,7 @@ Read only what the task needs. For a "full production app" request, read cache-c
 ## Conventions the starter and checker enforce
 
 - App Router only, TypeScript strict, `@/*` alias, `server-only` on every module that touches secrets or the session.
-- Route props use the generated helpers (`PageProps<"/blog/[slug]">`, `LayoutProps<"/">`), produced by `next typegen`. `params` and `searchParams` are Promises: always `await`.
+- Route props use the generated helpers (`PageProps<"/blog/[slug]">`, `LayoutProps<"/">`), produced by `next typegen`. `params` and `searchParams` are Promises. With `partialPrefetching: true`, pass them into a child rendered under `<Suspense>` and await there; do not await URL-specific props at the top of a page before its boundary. `generateMetadata` can await its props independently.
 - `cookies()`, `headers()`, `draftMode()` are async: always `await`.
 - Session cookie: `httpOnly`, `secure` in production, `sameSite: "lax"`, `path: "/"`, `maxAge`, and the `__Host-` prefix in production. Never store tokens in `localStorage`.
 - Images through `next/image` with explicit `width`/`height` or `fill` + `sizes`; `preload` (not the removed `priority`) on the LCP image only; meaningful `alt`.
