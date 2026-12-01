@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Tailwind v4 is CSS-first: design tokens live here, not in tailwind.config.js. */
+:root {
+  --background: #ffffff;
+  --foreground: #14171f;
+  --muted: #f1f3f7;
+  --muted-foreground: #5b6270; /* >= 4.5:1 on --background */
+  --danger: #b42318;
+  --border: #d8dce4;
+  --brand: #3b3bd6;
+  --brand-foreground: #ffffff;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1218;
+    --foreground: #eceef3;
+    --muted: #1a1f2a;
+    --muted-foreground: #a3aab8;
+    --danger: #ff8a80;
+    --border: #2b3140;
+    --brand: #8b8bff;
+    --brand-foreground: #0f1218;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-danger: var(--danger);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+}
+
+/* Visible keyboard focus everywhere. Never remove an outline without replacing it. */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Respect users who ask for less motion (also helps INP on low-end devices). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
