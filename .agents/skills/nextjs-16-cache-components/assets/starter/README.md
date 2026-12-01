@@ -3,11 +3,11 @@
 Next.js 16 · Cache Components · Tailwind CSS v4 · cookie sessions.
 
 ```bash
-npm install
-npm run dev          # http://localhost:3000
-npm run typecheck    # next typegen && tsc --noEmit
-npm run build        # the real test for caching boundaries
-npm run check        # convention checker (scripts/check_nextjs.py)
+pnpm install
+pnpm dev             # http://localhost:3000
+pnpm typecheck       # next typegen && tsc --noEmit
+pnpm build           # the real test for caching boundaries
+pnpm check           # convention checker (scripts/check_nextjs.py)
 ```
 
 ## Before you ship

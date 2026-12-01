@@ -4,7 +4,7 @@
 Usage: python3 scaffold.py <target-dir> --name "My App" [--force]
 
 Replaces {{APP_NAME}} placeholders, generates a random SESSION_SECRET into .env.local, and copies
-the convention checker into <target>/scripts/ so `npm run check` works.
+the convention checker into <target>/scripts/ so `pnpm check` works.
 """
 import argparse
 import re
@@ -65,7 +65,7 @@ def main() -> int:
         base = re.sub(r"(?m)^SESSION_SECRET=.*$", f"SESSION_SECRET={secrets.token_urlsafe(48)}", base)
         env.write_text(base)
 
-    print(f"Created {target}\nNext: cd {target} && npm install && npm run typecheck && npm run build")
+    print(f"Created {target}\nNext: cd {target} && pnpm install && pnpm typecheck && pnpm build")
     print("Then implement authenticate()/findUserById() in lib/users.ts and point API_BASE_URL at your backend.")
     return 0
 

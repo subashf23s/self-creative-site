@@ -14,9 +14,9 @@ APIs in this area moved between 15 and 16.x. Before writing code in an existing 
 ## Workflow
 
 1. **Classify each piece of UI** with the table below. This one decision drives everything else.
-2. **New project:** `python3 scripts/scaffold.py <dir> --name "App Name"` copies `assets/starter/` (a working app: auth, notes, blog, SEO, vitals, errors). Then run `npm install && npm run typecheck && npm run build`.
+2. **New project:** `python3 scripts/scaffold.py <dir> --name "App Name"` copies `assets/starter/` (a working app: auth, notes, blog, SEO, vitals, errors). Then run `pnpm install && pnpm typecheck && pnpm build`.
 3. **Existing project:** apply the patterns from the relevant reference file; don't paste the starter over it.
-4. **Verify:** `python3 scripts/check_nextjs.py <project>` (static convention checker), then `npm run typecheck` and `npm run build`. A passing `next build` is the real test for caching boundaries. If you cannot run it (no network), say so plainly rather than claiming it works.
+4. **Verify:** `python3 scripts/check_nextjs.py <project>` (static convention checker), then `pnpm typecheck` and `pnpm build`. A passing `next build` is the real test for caching boundaries. If you cannot run it (no network), say so plainly rather than claiming it works.
 
 ## The core decision: where does each piece of data live?
 
@@ -70,6 +70,6 @@ Read only what the task needs. For a "full production app" request, read cache-c
 
 ## Honest limits
 
-- The starter was written against the Next 16.4 docs but was **not compiled in the authoring environment**; run `npm install && npm run typecheck && npm run build` first and fix any drift against your installed version.
+- The starter was written against the Next 16.4 docs but was **not compiled in the authoring environment**; run `pnpm install && pnpm typecheck && pnpm build` first and fix any drift against your installed version.
 - `lib/users.ts` is a deliberate stub (it throws). Wire your own user store or identity provider; do not ship fake auth.
 - Lighthouse numbers depend on content and hosting. The skill sets up the structure that makes good scores possible; measure with real-user vitals (`/api/vitals`) and `next build` output.

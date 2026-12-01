@@ -45,4 +45,4 @@ Treat each as a public endpoint: authenticate, authorise the specific resource, 
 
 ## 6. Dependencies and deployment
 
-`npm audit`/Dependabot, lockfile committed, `--ignore-scripts` in CI where practical, pin the Node LTS version (`engines`), HTTPS only, restrict CORS on Route Handlers to known origins, and keep Next on a patched release (security fixes ship in patch versions).
+`pnpm audit`/Dependabot, lockfile committed, `--ignore-scripts` in CI where practical, pin the Node LTS version (`engines`), HTTPS only, restrict CORS on Route Handlers to known origins, and keep Next on a patched release (security fixes ship in patch versions).

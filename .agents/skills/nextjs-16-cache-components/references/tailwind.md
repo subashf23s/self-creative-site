@@ -11,7 +11,7 @@
 ## 1. Setup
 
 ```bash
-npm i -D tailwindcss @tailwindcss/turbopack
+pnpm add -D tailwindcss @tailwindcss/turbopack
 ```
 ```ts
 // next.config.ts

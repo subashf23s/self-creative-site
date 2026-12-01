@@ -1,7 +1,16 @@
 import Link from "next/link";
+import { cacheLife } from "next/cache";
 import type { SiteSettings } from "@/types/cms";
 
-export function SiteFooter({ settings }: { settings: SiteSettings }) {
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
+export async function SiteFooter({ settings }: { settings: SiteSettings }) {
+  const currentYear = await getCurrentYear();
+
   return (
     <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -47,7 +56,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-8 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-500">
-            © {new Date().getFullYear()} {settings.copyrightText}
+            © {currentYear} {settings.copyrightText}
           </p>
           <div className="flex flex-wrap items-center gap-6">
             {settings.legalLinks.map((link) => (

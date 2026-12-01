@@ -54,6 +54,18 @@ Pick by how wrong stale data is allowed to be. Marketing pages: `days`. Catalogu
 
 `cacheTag` can be called several times; tags are plain strings stored unencrypted, so use ids, never emails or tokens. Tag with both a collection tag (`posts`) and an item tag (`post:slug`) so you can invalidate either.
 
+Stable wall-clock annotations, such as a copyright year, can use a cached read with `cacheLife("max")` so the value remains prerenderable:
+
+```ts
+import { cacheLife } from "next/cache";
+
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+```
+
 ## 4. Invalidation
 
 | API | Where | Behaviour |
