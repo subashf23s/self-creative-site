@@ -43,8 +43,8 @@ export default async function DynamicPage({ params }: Props) {
     <Suspense
       fallback={
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
-          <div className="h-10 w-1/2 animate-pulse rounded-xl bg-slate-100" />
-          <div className="mt-4 h-6 w-2/3 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-10 w-1/2 animate-pulse rounded-xl bg-surface-muted" />
+          <div className="mt-4 h-6 w-2/3 animate-pulse rounded-xl bg-surface-muted" />
         </div>
       }
     >

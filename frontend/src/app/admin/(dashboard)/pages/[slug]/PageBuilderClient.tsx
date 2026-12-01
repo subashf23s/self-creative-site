@@ -114,17 +114,17 @@ export function PageBuilderClient({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-[1.4rem] border border-line bg-paper-light p-4 sm:flex-row sm:items-center sm:p-5">
         <div className="flex items-center gap-3">
           <Link
             href="/admin"
-            className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            className="rounded-xl border border-line p-2 text-ink-soft hover:bg-paper hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold text-slate-950">{page.title}</h1>
+              <h1 className="font-display text-3xl leading-none text-ink">{page.title}</h1>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                   page.status === "published"
@@ -135,19 +135,19 @@ export function PageBuilderClient({
                 {page.status === "published" ? "Published" : "Draft"}
               </span>
             </div>
-            <p className="text-xs text-slate-500">Route: {publicHref}</p>
+            <p className="mt-1 font-mono text-[10px] text-ink-soft">Route: {publicHref}</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <div className="inline-flex rounded-full border border-line bg-paper p-1">
             <button
               type="button"
               onClick={() => setMode("edit")}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 mode === "edit"
-                  ? "bg-white text-slate-950 shadow-xs"
-                  : "text-slate-600"
+                  ? "bg-paper-light text-ink shadow-sm"
+                    : "text-ink-soft"
               }`}
             >
               Builder
@@ -157,8 +157,8 @@ export function PageBuilderClient({
               onClick={() => setMode("preview")}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 mode === "preview"
-                  ? "bg-white text-slate-950 shadow-xs"
-                  : "text-slate-600"
+                  ? "bg-paper-light text-ink shadow-sm"
+                    : "text-ink-soft"
               }`}
             >
               Live Preview
@@ -169,7 +169,7 @@ export function PageBuilderClient({
             type="button"
             disabled={isPending}
             onClick={() => handleSave()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-light px-4 py-2 text-xs font-semibold text-ink hover:bg-paper"
           >
             <Save className="h-3.5 w-3.5" />
             Save
@@ -183,7 +183,7 @@ export function PageBuilderClient({
                 ? handleTogglePublish()
                 : handleSave("published")
             }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-full bg-night px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-ink"
           >
             <Globe className="h-3.5 w-3.5" />
             {page.status === "published" ? "Unpublish" : "Publish Live"}
@@ -193,7 +193,7 @@ export function PageBuilderClient({
             <Link
               href={publicHref}
               target="_blank"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-semibold text-ink-soft hover:bg-paper"
             >
               View
               <ExternalLink className="h-3.5 w-3.5" />
@@ -209,8 +209,8 @@ export function PageBuilderClient({
       )}
 
       {mode === "preview" ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500">
+        <div className="overflow-hidden rounded-[1.4rem] border border-line bg-paper-light">
+          <div className="border-b border-line bg-paper px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
             Previewing {publicHref} ({page.sections.filter((s) => s.visible).length} visible sections)
           </div>
           <SectionRenderer sections={page.sections} accentColor={accentColor} />
@@ -219,22 +219,22 @@ export function PageBuilderClient({
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Left: Page Metadata & SEO */}
           <div className="space-y-6">
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+            <div className="space-y-4 rounded-[1.4rem] border border-line bg-paper-light p-5">
+              <h2 className="font-display text-2xl text-ink">
                 Page Details
               </h2>
               <div>
-                <label className="block text-xs font-semibold text-slate-500">
+                <label className="block text-xs font-semibold text-ink-soft">
                   Title
                 </label>
                 <input
                   value={page.title}
                   onChange={(e) => setPage({ ...page, title: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500">
+                <label className="block text-xs font-semibold text-ink-soft">
                   Page Type
                 </label>
                 <select
@@ -242,7 +242,7 @@ export function PageBuilderClient({
                   onChange={(e) =>
                     setPage({ ...page, pageType: e.target.value as PageType })
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full px-3 py-2 text-sm"
                 >
                   {PAGE_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -252,7 +252,7 @@ export function PageBuilderClient({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500">
+                <label className="block text-xs font-semibold text-ink-soft">
                   SEO Meta Title
                 </label>
                 <input
@@ -263,11 +263,11 @@ export function PageBuilderClient({
                       seo: { ...page.seo, metaTitle: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500">
+                <label className="block text-xs font-semibold text-ink-soft">
                   SEO Meta Description
                 </label>
                 <textarea
@@ -279,14 +279,14 @@ export function PageBuilderClient({
                       seo: { ...page.seo, metaDescription: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             {/* Add Section Picker */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+            <div className="space-y-3 rounded-[1.4rem] border border-line bg-paper-light p-5">
+              <h2 className="font-display text-2xl text-ink">
                 Add Dynamic Section
               </h2>
               <select
@@ -294,7 +294,7 @@ export function PageBuilderClient({
                 onChange={(e) =>
                   setNewSectionType(e.target.value as SectionType)
                 }
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="w-full px-3 py-2 text-sm"
               >
                 {SECTION_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -305,7 +305,7 @@ export function PageBuilderClient({
               <button
                 type="button"
                 onClick={addSection}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink"
               >
                 <Plus className="h-4 w-4" />
                 Add Section to Page
@@ -325,9 +325,9 @@ export function PageBuilderClient({
                 return (
                   <div
                     key={section.id}
-                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+                    className="overflow-hidden rounded-[1.4rem] border border-line bg-paper-light"
                   >
-                    <div className="flex items-center justify-between gap-2 bg-slate-50/80 px-5 py-3.5">
+                    <div                     className="flex items-center justify-between gap-2 bg-paper px-4 py-3.5 sm:px-5">
                       <button
                         type="button"
                         onClick={() =>
@@ -335,11 +335,11 @@ export function PageBuilderClient({
                         }
                         className="flex flex-1 items-center gap-3 text-left"
                       >
-                        <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
                           {SECTION_TYPE_LABELS[section.type]}
                         </span>
                         {!section.visible && (
-                          <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                          <span className="rounded-full bg-paper px-2 py-0.5 text-[10px] font-medium text-ink-soft">
                             Hidden
                           </span>
                         )}
@@ -350,7 +350,7 @@ export function PageBuilderClient({
                           type="button"
                           onClick={() => moveSection(idx, -1)}
                           disabled={idx === 0}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-30"
+                          className="rounded-lg p-1.5 text-ink-soft/60 hover:bg-surface-muted hover:text-ink disabled:opacity-30"
                           title="Move up"
                         >
                           <ArrowUp className="h-4 w-4" />
@@ -359,7 +359,7 @@ export function PageBuilderClient({
                           type="button"
                           onClick={() => moveSection(idx, 1)}
                           disabled={idx === page.sections.length - 1}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-30"
+                          className="rounded-lg p-1.5 text-ink-soft/60 hover:bg-surface-muted hover:text-ink disabled:opacity-30"
                           title="Move down"
                         >
                           <ArrowDown className="h-4 w-4" />
@@ -372,7 +372,7 @@ export function PageBuilderClient({
                               visible: !section.visible,
                             })
                           }
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                          className="rounded-lg p-1.5 text-ink-soft/60 hover:bg-surface-muted hover:text-ink"
                           title={section.visible ? "Hide section" : "Show section"}
                         >
                           {section.visible ? (
@@ -384,7 +384,7 @@ export function PageBuilderClient({
                         <button
                           type="button"
                           onClick={() => removeSection(idx)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          className="rounded-lg p-1.5 text-ink-soft/60 hover:bg-red-50 hover:text-red-700"
                           title="Delete section"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -393,7 +393,7 @@ export function PageBuilderClient({
                     </div>
 
                     {isExpanded && (
-                      <div className="border-t border-slate-100 p-5">
+                      <div className="border-t border-line p-4 sm:p-5">
                         <SectionEditorForm
                           section={section}
                           onChange={(updated) => updateSection(idx, updated)}

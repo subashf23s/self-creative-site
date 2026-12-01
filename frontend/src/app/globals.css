@@ -1,15 +1,131 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-editorial), Georgia, serif;
+  --color-ink: #173234;
+  --color-ink-soft: #53696a;
+  --color-paper: #f3f0e7;
+  --color-paper-light: #fbfaf6;
+  --color-surface-muted: #e9ede6;
+  --color-line: #d9ded6;
+  --color-signal: #e99d2f;
+  --color-night: #12282b;
 }
 
-html {
-  scroll-behavior: smooth;
+:root {
+  --canvas: #f3f0e7;
+  --surface: #fbfaf6;
+  --surface-muted: #e9ede6;
+  --ink: #173234;
+  --ink-soft: #53696a;
+  --line: #d9ded6;
+  --signal: #e99d2f;
+  --night: #12282b;
 }
 
 body {
-  color: #0f172a;
-  background-color: #ffffff;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  color: var(--ink);
+  background-color: var(--canvas);
+  font-feature-settings: "ss01", "cv02", "cv03";
+  text-rendering: optimizeLegibility;
+}
+
+label {
+  color: var(--ink-soft);
+}
+
+::selection {
+  color: var(--night);
+  background: color-mix(in srgb, var(--signal) 45%, white);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+input:not([type="checkbox"]):not([type="color"]),
+textarea,
+select {
+  border-color: var(--line);
+  border-radius: 0.8rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+input:not([type="checkbox"]):not([type="color"]):focus,
+textarea:focus,
+select:focus {
+  border-color: var(--signal);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 22%, transparent);
+}
+
+.hero-art {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 72% 31%, rgb(233 157 47 / 18%), transparent 25%),
+    linear-gradient(145deg, #1d4141 0%, #142d31 55%, #102326 100%);
+}
+
+.hero-art::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background-image:
+    linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: radial-gradient(ellipse at 60% 48%, black 15%, transparent 76%);
+}
+
+.hero-orbit {
+  animation: orbit-turn 36s linear infinite;
+  transform-origin: center;
+}
+
+input:not([type="checkbox"]):not([type="color"]).input-unstyled {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+input:not([type="checkbox"]):not([type="color"]).input-unstyled:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+input:not([type="checkbox"]):not([type="color"]).input-unstyled:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -105,30 +105,35 @@ export function PagesDashboardClient({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-950">Website Pages</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-soft">
+            Workspace / Content
+          </p>
+          <h1 className="font-display text-4xl leading-none tracking-tight text-ink sm:text-5xl">
+            Website pages
+          </h1>
+          <p className="mt-3 text-sm text-ink-soft">
             Create dynamic pages, customize sections, and publish live for visitors.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-full bg-night px-5 py-3 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-ink"
         >
           <Plus className="h-4 w-4" />
           New Page
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-[1.4rem] border border-line bg-paper-light p-4">
         <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
           aria-label="Filter by page type"
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+          className="px-3.5 py-2.5 text-sm"
         >
           <option value="all">All Page Types</option>
           {PAGE_TYPES.map((t) => (
@@ -142,22 +147,22 @@ export function PagesDashboardClient({
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
           aria-label="Filter by status"
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+          className="px-3.5 py-2.5 text-sm"
         >
           <option value="all">All Statuses</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
         </select>
 
-        <span className="ml-auto text-xs font-medium text-slate-500">
+        <span className="ml-auto text-xs font-medium text-ink-soft">
           {filtered.length} page{filtered.length === 1 ? "" : "s"}
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-[1.4rem] border border-line bg-paper-light">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-line bg-paper text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
               <tr>
                 <th className="px-6 py-3.5">Page</th>
                 <th className="px-6 py-3.5">Type</th>
@@ -166,23 +171,25 @@ export function PagesDashboardClient({
                 <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {filtered.map((page) => {
                 const publicHref = page.slug === "home" ? "/" : `/${page.slug}`;
                 return (
-                  <tr key={page.slug} className="hover:bg-slate-50/70">
+                  <tr key={page.slug} className="transition-colors hover:bg-paper/75">
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-slate-950">
+                      <div className="font-semibold text-ink">
                         {page.title}
                       </div>
-                      <div className="text-xs text-slate-500">{publicHref}</div>
+                      <div className="mt-1 font-mono text-[10px] text-ink-soft">
+                        {publicHref}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                      <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
                         {PAGE_TYPE_LABELS[page.pageType]}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-600">
+                    <td className="px-6 py-4 text-sm text-ink-soft">
                       {page.sections.length} section
                       {page.sections.length === 1 ? "" : "s"}
                     </td>
@@ -190,8 +197,8 @@ export function PagesDashboardClient({
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           page.status === "published"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-amber-50 text-amber-700"
+                            ?                             "bg-emerald-50 text-emerald-800"
+                            : "bg-amber-100 text-amber-900"
                         }`}
                       >
                         {page.status === "published" ? "Published" : "Draft"}
@@ -201,7 +208,7 @@ export function PagesDashboardClient({
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           href={`/admin/pages/${encodeURIComponent(page.slug)}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[10px] font-semibold text-ink transition-colors hover:bg-paper"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Edit Builder
@@ -210,7 +217,7 @@ export function PagesDashboardClient({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleTogglePublish(page)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[10px] font-semibold text-ink transition-colors hover:bg-paper"
                         >
                           {page.status === "published" ? (
                             <>
@@ -228,7 +235,7 @@ export function PagesDashboardClient({
                           <Link
                             href={publicHref}
                             target="_blank"
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            className="rounded-full p-1.5 text-ink-soft/60 hover:bg-surface-muted hover:text-ink"
                             title="View live page"
                           >
                             <ExternalLink className="h-4 w-4" />
@@ -239,7 +246,7 @@ export function PagesDashboardClient({
                             type="button"
                             disabled={isPending}
                             onClick={() => handleDelete(page)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-full p-1.5 text-ink-soft/60 hover:bg-red-50 hover:text-red-700"
                             title="Delete page"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -259,17 +266,17 @@ export function PagesDashboardClient({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-night/75 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-[1.75rem] border border-line bg-paper-light p-6 shadow-2xl sm:p-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-950">
+              <h2 className="font-display text-3xl text-ink">
                 Create New Page
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-full p-1.5 text-ink-soft hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -283,7 +290,7 @@ export function PagesDashboardClient({
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <label                 className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft">
                   Page Title
                 </label>
                 <input
@@ -291,34 +298,34 @@ export function PagesDashboardClient({
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="e.g. Q4 Product Launch"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  className="mt-2 w-full px-3.5 py-2.5 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <label                 className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft">
                   URL Slug
                 </label>
-                <div className="mt-1.5 flex items-center rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
-                  <span className="text-slate-400">/</span>
+                <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-paper-light px-3.5 py-2.5 text-sm">
+                  <span className="font-mono text-ink-soft">/</span>
                   <input
                     required
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     placeholder="q4-launch"
-                    className="ml-1 w-full focus:outline-none"
+                    className="input-unstyled w-full px-0 py-0 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <label                 className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft">
                   Page Type
                 </label>
                 <select
                   value={pageType}
                   onChange={(e) => setPageType(e.target.value as PageType)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+                  className="mt-2 w-full px-3.5 py-2.5 text-sm"
                 >
                   {PAGE_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -329,7 +336,7 @@ export function PagesDashboardClient({
               </div>
 
               <div className="space-y-2.5 pt-1">
-                <label className="flex items-center gap-2.5 text-sm text-slate-700">
+                <label className="flex items-center gap-2.5 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={useStarter}
@@ -338,7 +345,7 @@ export function PagesDashboardClient({
                   />
                   Populate with recommended starter sections
                 </label>
-                <label className="flex items-center gap-2.5 text-sm text-slate-700">
+                <label className="flex items-center gap-2.5 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={publishNow}
@@ -353,14 +360,14 @@ export function PagesDashboardClient({
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+                  className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="rounded-full bg-night px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink disabled:opacity-60"
                 >
                   {isPending ? "Creating..." : "Create & Open Builder"}
                 </button>

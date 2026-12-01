@@ -14,49 +14,49 @@ export function BlogGridSection({
   const [activePost, setActivePost] = useState<BlogPostItem | null>(null);
 
   return (
-    <section className="py-20 sm:py-24">
+    <section className="bg-paper-light py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="font-display text-4xl leading-none tracking-tight text-ink sm:text-5xl">
             {section.heading}
           </h2>
           {section.subheading && (
-            <p className="mt-3 text-base text-slate-600">{section.subheading}</p>
+            <p className="mt-4 max-w-xl text-base leading-7 text-ink-soft">{section.subheading}</p>
           )}
         </div>
 
-        <div className="mt-12 grid gap-8 md:grid-cols-3">
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
           {section.posts.map((post) => (
             <article
               key={post.slug}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-xs transition-shadow hover:shadow-md"
+              className="group flex flex-col justify-between rounded-[1.5rem] border border-line bg-paper p-6 transition-transform hover:-translate-y-1 sm:p-7"
             >
               <div>
                 <span
-                  className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
+                  className="inline-flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.2em]"
                   style={{
-                    backgroundColor: `${accentColor}15`,
                     color: accentColor,
                   }}
                 >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accentColor }} />
                   {post.category}
                 </span>
-                <h3 className="mt-4 text-xl font-bold leading-snug text-slate-950">
+                <h3 className="mt-6 font-display text-3xl leading-tight text-ink">
                   {post.title}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                <p className="mt-3 text-sm leading-6 text-ink-soft">
                   {post.excerpt}
                 </p>
               </div>
-              <div className="mt-6 border-t border-slate-100 pt-4">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-7 border-t border-line pt-4">
+                <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-wide text-ink-soft">
                   <span>{post.date}</span>
                   <span>{post.readTime}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActivePost(post)}
-                  className="mt-4 text-sm font-semibold hover:underline"
+                  className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors hover:text-ink"
                   style={{ color: accentColor }}
                 >
                   Read article →
@@ -72,14 +72,13 @@ export function BlogGridSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="blog-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-night/80 p-4 backdrop-blur-sm"
         >
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-8 shadow-2xl">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-[1.75rem] bg-paper-light p-7 shadow-2xl sm:p-10">
             <div className="flex items-start justify-between gap-4">
               <span
-                className="rounded-full px-3 py-1 text-xs font-semibold"
+                className="text-[9px] font-semibold uppercase tracking-[0.2em]"
                 style={{
-                  backgroundColor: `${accentColor}15`,
                   color: accentColor,
                 }}
               >
@@ -96,11 +95,11 @@ export function BlogGridSection({
             </div>
             <h3
               id="blog-modal-title"
-              className="mt-4 text-2xl font-bold text-slate-950"
+              className="mt-5 font-display text-4xl leading-tight text-ink"
             >
               {activePost.title}
             </h3>
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-ink-soft">
               <span className="inline-flex items-center gap-1">
                 <User className="h-3.5 w-3.5" />
                 {activePost.author}
@@ -114,7 +113,7 @@ export function BlogGridSection({
                 {activePost.readTime}
               </span>
             </div>
-            <div className="mt-6 space-y-4 whitespace-pre-line text-base leading-relaxed text-slate-700">
+            <div className="mt-7 space-y-4 whitespace-pre-line text-base leading-7 text-ink-soft">
               {activePost.content}
             </div>
           </div>

@@ -30,17 +30,20 @@ export function SettingsEditorClient({
     <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-950">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-soft">
+            Workspace / Identity
+          </p>
+          <h1 className="font-display text-4xl leading-none tracking-tight text-ink sm:text-5xl">
             Header, Navigation & Footer
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-ink-soft">
             Configure global branding, navigation menus, and footer links across all pages.
           </p>
         </div>
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-night px-5 py-3 text-sm font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-ink disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           {isPending ? "Saving..." : "Save Global Settings"}
@@ -54,8 +57,8 @@ export function SettingsEditorClient({
       )}
 
       {/* Brand */}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-base font-bold text-slate-950">Brand Identity</h2>
+      <section className="space-y-4 rounded-[1.4rem] border border-line bg-paper-light p-5 sm:p-7">
+        <h2 className="font-display text-3xl text-ink">Brand identity</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -95,9 +98,9 @@ export function SettingsEditorClient({
       </section>
 
       {/* Header Navigation */}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="space-y-4 rounded-[1.4rem] border border-line bg-paper-light p-5 sm:p-7">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-950">
+          <h2 className="font-display text-3xl text-ink">
             Header Navigation Links
           </h2>
           <button
@@ -111,7 +114,7 @@ export function SettingsEditorClient({
                 ],
               })
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Nav Link
@@ -149,7 +152,7 @@ export function SettingsEditorClient({
                     navLinks: settings.navLinks.filter((_, i) => i !== idx),
                   })
                 }
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-span-1"
+                className="inline-flex items-center justify-center rounded-xl border border-line p-2 text-ink-soft hover:bg-red-50 hover:text-red-700 sm:col-span-1"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -159,7 +162,7 @@ export function SettingsEditorClient({
 
         {pages.length > 0 && (
           <div className="pt-2">
-            <p className="text-xs text-slate-500">Quick-add existing page:</p>
+            <p className="text-xs text-ink-soft">Quick-add existing page:</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {pages.map((p) => {
                 const href = p.slug === "home" ? "/" : `/${p.slug}`;
@@ -176,7 +179,7 @@ export function SettingsEditorClient({
                         ],
                       })
                     }
-                    className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                    className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink hover:bg-line"
                   >
                     + {p.title} ({href})
                   </button>
@@ -186,7 +189,7 @@ export function SettingsEditorClient({
           </div>
         )}
 
-        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+        <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
               Header CTA Label
@@ -215,8 +218,8 @@ export function SettingsEditorClient({
       </section>
 
       {/* Footer */}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-base font-bold text-slate-950">Footer Settings</h2>
+      <section className="space-y-4 rounded-[1.4rem] border border-line bg-paper-light p-5 sm:p-7">
+        <h2 className="font-display text-3xl text-ink">Footer settings</h2>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
             Footer Description

@@ -10,9 +10,9 @@ async function ProtectedAdminShell({
   const session = await requireAdminSession();
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-paper lg:flex-row">
       <AdminSidebar email={session.email} />
-      <main className="flex-1 p-6 lg:p-10">{children}</main>
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10">{children}</main>
     </div>
   );
 }
@@ -25,7 +25,7 @@ export default function AdminDashboardLayout({
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+        <div className="flex min-h-screen items-center justify-center bg-paper text-sm text-ink-soft">
           Loading admin workspace...
         </div>
       }
